@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cartographie Entreprise POC</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+    :root {
+      --individu: #6D4FC2;
+      --entreprise: #2E6FD8;
+      --association: #219462;
+      --autre: #8B93A0;
+      --central: #18253C;
+      --etablissement: #DD7E26;
+      --bg: #F2F4F7;
+      --panel: #FFFFFF;
+      --border: #E2E6EC;
+      --muted: #8B93A0;
+      --text: #1C2533;
+      --mono: 'JetBrains Mono', ui-monospace, monospace;
+      --display: 'Archivo', system-ui, sans-serif;
+      --body: 'Inter', system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--body);
+    }
+
+    button, input { font-family: inherit; }
+
+    .topbar {
+      background: var(--central);
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+
+    .app-title {
+      font-family: var(--display);
+      font-weight: 800;
+      font-size: 18px;
+      color: #fff;
+      letter-spacing: .02em;
+    }
+
+    .app-subtitle {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: #7E8CA6;
+      margin-top: 2px;
+    }
+
+    .search-zone {
+      margin-left: auto;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .search-input {
+      font-family: var(--mono);
+      font-size: 13px;
+      padding: 9px 14px;
+      border-radius: 8px;
+      border: 1px solid #2E3D58;
+      background: #10192B;
+      color: #fff;
+      width: 220px;
+      outline: none;
+    }
+
+    .search-button {
+      font-weight: 600;
+      font-size: 13px;
+      padding: 9px 18px;
+      border-radius: 8px;
+      border: none;
+      background: var(--entreprise);
+      color: #fff;
+      cursor: pointer;
+    }
+
+    .alert {
+      margin: 16px 24px 0;
+      padding: 10px 16px;
+      border-radius: 8px;
+      background: #FBEFE9;
+      border: 1px solid #ECD0C2;
+      color: #9A4A2E;
+      font-size: 13px;
+      display: none;
+    }
+
+    .filters {
+      padding: 16px 24px 0;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .filters-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .1em;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+
+    .separator {
+      width: 1px;
+      height: 18px;
+      background: #D6DCE4;
+    }
+
+    .chip {
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      border: 1px solid #D6DCE4;
+      background: #FFFFFF;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all .15s ease;
+    }
+
+    .chip.active {
+      border-color: var(--chip-color, var(--central));
+      background: color-mix(in srgb, var(--chip-color, var(--central)) 8%, white);
+      color: var(--chip-color, var(--central));
+    }
+
+    .chip-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #C9CFD8;
+    }
+
+    .chip.active .chip-dot { background: var(--chip-color); }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 240px 1fr 260px;
+      gap: 16px;
+      padding: 16px 24px 0;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .panel-head {
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 12px 16px;
+      border-bottom: 1px solid #EDF0F4;
+    }
+
+    .panel-head-flex {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-content { padding: 16px; }
+
+    .company-name {
+      font-family: var(--display);
+      font-weight: 700;
+      font-size: 17px;
+      margin-bottom: 2px;
+    }
+
+    .company-siren {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--entreprise);
+      margin-bottom: 16px;
+    }
+
+    .info-row { margin-bottom: 12px; }
+
+    .info-label {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .info-value {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text);
+      line-height: 1.4;
+    }
+
+    .info-value.mono {
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      display: inline-block;
+      margin-right: 6px;
+      background: var(--association);
+    }
+
+    .stats {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .stat-card {
+      flex: 1;
+      background: var(--bg);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .stat-number {
+      font-family: var(--display);
+      font-weight: 800;
+      font-size: 20px;
+    }
+
+    .stat-label {
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+
+    .graph-container { overflow: hidden; }
+
+    .graph-note {
+      text-transform: none;
+      letter-spacing: 0;
+      font-weight: 500;
+      color: #A9B1BC;
+    }
+
+    #graph svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .legend {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding: 10px 16px;
+      border-top: 1px solid #EDF0F4;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: #5A6473;
+    }
+
+    .legend-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 99px;
+    }
+
+    .type-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 14px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--pill-color);
+      background: color-mix(in srgb, var(--pill-color) 8%, white);
+    }
+
+    .type-pill-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 99px;
+      background: var(--pill-color);
+    }
+
+    .establishments-panel {
+      margin: 16px 24px 0;
+    }
+
+    .establishment-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .table-scroll { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    thead tr { background: #F7F8FA; }
+
+    th {
+      text-align: left;
+      padding: 9px 16px;
+      font-weight: 600;
+      font-size: 10.5px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      border-bottom: 1px solid #EDF0F4;
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 10px 16px;
+      border-bottom: 1px solid #F1F3F6;
+    }
+
+    .mono-text {
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    .blue-text { color: var(--entreprise); }
+
+    .badge-siege {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--etablissement);
+      background: color-mix(in srgb, var(--etablissement) 9%, white);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .inline-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tiny-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 99px;
+      display: inline-block;
+    }
+
+    @media (max-width: 1050px) {
+      .main-grid { grid-template-columns: 1fr; }
+      .search-zone { margin-left: 0; width: 100%; }
+      .search-input { flex: 1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div>
+      <div class="app-title">Cartographie Entreprise</div>
+      <div class="app-subtitle">POC · V1 · données de démonstration</div>
+    </div>
+    <div class="search-zone">
+      <input id="searchInput" class="search-input" placeholder="Rechercher par SIREN…" value="562082909" />
+      <button id="searchButton" class="search-button">Rechercher</button>
+    </div>
+  </div>
+
+  <div id="alert" class="alert"></div>
+
+  <div class="filters">
+    <span class="filters-label">FILTRES</span>
+    <button class="chip" data-filter="actifsOnly">Actifs uniquement</button>
+    <span class="separator"></span>
+    <button class="chip active" data-filter="INDIVIDU" style="--chip-color: var(--individu)"><span class="chip-dot"></span>Individus</button>
+    <button class="chip active" data-filter="ENTREPRISE" style="--chip-color: var(--entreprise)"><span class="chip-dot"></span>Entreprises</button>
+    <button class="chip active" data-filter="ASSOCIATION" style="--chip-color: var(--association)"><span class="chip-dot"></span>Associations</button>
+    <span class="separator"></span>
+    <button class="chip active" data-filter="incoming">Relations entrantes</button>
+    <button class="chip active" data-filter="outgoing">Relations sortantes</button>
+    <button class="chip active" data-filter="etablissements" style="--chip-color: var(--etablissement)"><span class="chip-dot"></span>Établissements</button>
+  </div>
+
+  <div class="main-grid">
+    <aside class="panel">
+      <div class="panel-head">Fiche entreprise</div>
+      <div id="companyPanel" class="panel-content"></div>
+    </aside>
+
+    <main class="panel graph-container">
+      <div class="panel-head panel-head-flex">
+        <span>Cartographie</span>
+        <span class="graph-note">cliquer sur un nœud pour le détail</span>
+      </div>
+      <div id="graph"></div>
+      <div id="legend" class="legend"></div>
+    </main>
+
+    <aside class="panel">
+      <div class="panel-head">Détails</div>
+      <div id="detailPanel" class="panel-content" style="min-height: 200px"></div>
+    </aside>
+  </div>
+
+  <section id="establishmentsSection" class="panel establishments-panel"></section>
+
+  <script>
+    const COLORS = {
+      INDIVIDU: "#6D4FC2",
+      ENTREPRISE: "#2E6FD8",
+      ASSOCIATION: "#219462",
+      AUTRE: "#8B93A0",
+      CENTRAL: "#18253C",
+      ETABLISSEMENT: "#DD7E26",
+    };
+
+    const TYPE_LABELS = {
+      INDIVIDU: "Individu",
+      ENTREPRISE: "Entreprise",
+      ASSOCIATION: "Association",
+      AUTRE: "Autre",
+    };
+
+    const DB = {
+      "562082909": {
+        nom: "SAFRAN",
+        siren: "562082909",
+        formeJuridique: "Société anonyme à conseil d'administration",
+        codeApe: "3030Z — Construction aéronautique et spatiale",
+        adresse: "2 Boulevard du Général Martial Valin, 75015 Paris",
+        statut: "Active",
+        incoming: [
+          { id: "in1", nom: "Ross MC INNES", typeDePersonne: "INDIVIDU", roleEntreprise: "Président du conseil d'administration", actif: true, dateRole: "2015-04-23", detail: "Personne physique — né en 1954" },
+          { id: "in2", nom: "Olivier ANDRIÈS", typeDePersonne: "INDIVIDU", roleEntreprise: "Directeur général", actif: true, dateRole: "2021-01-01", detail: "Personne physique — né en 1962" },
+          { id: "in3", nom: "MAZARS", typeDePersonne: "ENTREPRISE", roleEntreprise: "Commissaire aux comptes", actif: true, dateRole: "2019-05-23", siren: "784824153", detail: "Société de commissariat aux comptes" },
+          { id: "in4", nom: "Monique COHEN", typeDePersonne: "INDIVIDU", roleEntreprise: "Administrateur", actif: false, dateRole: "2011-04-21", detail: "Mandat clos en 2023" },
+          { id: "in5", nom: "FONDS SOLIDARITÉ AÉRO", typeDePersonne: "ASSOCIATION", roleEntreprise: "Représentant", actif: true, dateRole: "2020-06-15", detail: "Association loi 1901" },
+        ],
+        outgoing: [
+          { id: "out1", nom: "SAFRAN CERAMICS", typeDePersonne: "ENTREPRISE", roleEntreprise: "Administrateur", actif: true, dateRole: "2016-05-19", siren: "352800874" },
+          { id: "out2", nom: "SAFRAN AIRCRAFT ENGINES", typeDePersonne: "ENTREPRISE", roleEntreprise: "Président", actif: true, dateRole: "2016-05-19", siren: "414815217" },
+          { id: "out3", nom: "SAFRAN ELECTRONICS & DEFENSE", typeDePersonne: "ENTREPRISE", roleEntreprise: "Administrateur", actif: true, dateRole: "2016-05-19", siren: "552134173" },
+          { id: "out4", nom: "ARIANEGROUP HOLDING", typeDePersonne: "ENTREPRISE", roleEntreprise: "Administrateur", actif: false, dateRole: "2015-01-09", siren: "808962080" },
+        ],
+        etablissements: [
+          { siret: "56208290900626", enseigne: "SAFRAN — Siège social", commune: "Paris 15e", cp: "75015", role: "Siège", principal: true, statut: "Actif" },
+          { siret: "56208290900519", enseigne: "SAFRAN Campus", commune: "Massy", cp: "91300", role: "Établissement secondaire", principal: false, statut: "Actif" },
+          { siret: "56208290900337", enseigne: "SAFRAN Villaroche", commune: "Réau", cp: "77550", role: "Site industriel", principal: false, statut: "Actif" },
+          { siret: "56208290900121", enseigne: "—", commune: "Suresnes", cp: "92150", role: "Établissement secondaire", principal: false, statut: "Fermé" },
+        ],
+      },
+      "552032534": {
+        nom: "DANONE",
+        siren: "552032534",
+        formeJuridique: "Société anonyme à conseil d'administration",
+        codeApe: "7010Z — Activités des sièges sociaux",
+        adresse: "17 Boulevard Haussmann, 75009 Paris",
+        statut: "Active",
+        incoming: [
+          { id: "in1", nom: "Gilles SCHNEPP", typeDePersonne: "INDIVIDU", roleEntreprise: "Président du conseil d'administration", actif: true, dateRole: "2021-03-14", detail: "Personne physique" },
+          { id: "in2", nom: "Antoine de SAINT-AFFRIQUE", typeDePersonne: "INDIVIDU", roleEntreprise: "Directeur général", actif: true, dateRole: "2021-09-15", detail: "Personne physique" },
+          { id: "in3", nom: "ERNST & YOUNG AUDIT", typeDePersonne: "ENTREPRISE", roleEntreprise: "Commissaire aux comptes", actif: true, dateRole: "2016-04-28", siren: "344366315", detail: "Société de commissariat aux comptes" },
+        ],
+        outgoing: [
+          { id: "out1", nom: "DANONE PRODUITS FRAIS FRANCE", typeDePersonne: "ENTREPRISE", roleEntreprise: "Président", actif: true, dateRole: "2010-01-01", siren: "672039971" },
+          { id: "out2", nom: "BLEDINA", typeDePersonne: "ENTREPRISE", roleEntreprise: "Administrateur", actif: true, dateRole: "2012-06-01", siren: "301374922" },
+        ],
+        etablissements: [
+          { siret: "55203253400371", enseigne: "DANONE — Siège social", commune: "Paris 9e", cp: "75009", role: "Siège", principal: true, statut: "Actif" },
+          { siret: "55203253400215", enseigne: "DANONE Research", commune: "Palaiseau", cp: "91120", role: "Centre R&D", principal: false, statut: "Actif" },
+        ],
+      },
+    };
+
+    const state = {
+      siren: "562082909",
+      selected: null,
+      filters: {
+        actifsOnly: false,
+        INDIVIDU: true,
+        ENTREPRISE: true,
+        ASSOCIATION: true,
+        AUTRE: true,
+        incoming: true,
+        outgoing: true,
+        etablissements: true,
+      },
+    };
+
+    const svgNS = "http://www.w3.org/2000/svg";
+
+    function escapeHTML(value) {
+      return String(value ?? "").replace(/[&<>'"]/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        "'": "&#039;",
+        '"': "&quot;",
+      }[char]));
+    }
+
+    function createSVG(tag, attrs = {}) {
+      const el = document.createElementNS(svgNS, tag);
+      Object.entries(attrs).forEach(([key, value]) => {
+        if (key === "style") Object.assign(el.style, value);
+        else if (key === "text") el.textContent = value;
+        else el.setAttribute(key, value);
+      });
+      return el;
+    }
+
+    function addInfoRow(label, value, options = {}) {
+      const valueClass = options.mono ? "info-value mono" : "info-value";
+      return `
+        <div class="info-row">
+          <div class="info-label">${escapeHTML(label)}</div>
+          <div class="${valueClass}">${value}</div>
+        </div>
+      `;
+    }
+
+    function passesFilters(item) {
+      return (!state.filters.actifsOnly || item.actif) && !!state.filters[item.typeDePersonne];
+    }
+
+    function currentCompany() {
+      return DB[state.siren];
+    }
+
+    function filteredIncoming() {
+      const company = currentCompany();
+      return state.filters.incoming && company ? company.incoming.filter(passesFilters) : [];
+    }
+
+    function filteredOutgoing() {
+      const company = currentCompany();
+      return state.filters.outgoing && company ? company.outgoing.filter(passesFilters) : [];
+    }
+
+    function updateChips() {
+      document.querySelectorAll(".chip[data-filter]").forEach(chip => {
+        const key = chip.dataset.filter;
+        chip.classList.toggle("active", !!state.filters[key]);
+      });
+    }
+
+    function renderCompanyPanel(company) {
+      document.getElementById("companyPanel").innerHTML = `
+        <div class="company-name">${escapeHTML(company.nom)}</div>
+        <div class="company-siren">SIREN ${escapeHTML(company.siren)}</div>
+        ${addInfoRow("Forme juridique", escapeHTML(company.formeJuridique))}
+        ${addInfoRow("Code APE", escapeHTML(company.codeApe))}
+        ${addInfoRow("Adresse", escapeHTML(company.adresse))}
+        ${addInfoRow("Statut", `<span class="status-dot"></span>${escapeHTML(company.statut)}`)}
+        <div class="stats">
+          <div class="stat-card">
+            <div class="stat-number">${company.incoming.length}</div>
+            <div class="stat-label">Représentants</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-number">${company.etablissements.length}</div>
+            <div class="stat-label">Établissements</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderLegend() {
+      const items = Object.entries(TYPE_LABELS).map(([key, label]) => `
+        <span class="legend-item"><span class="legend-dot" style="background:${COLORS[key]}"></span>${escapeHTML(label)}</span>
+      `).join("");
+
+      document.getElementById("legend").innerHTML = items + `
+        <span class="legend-item"><span class="legend-dot" style="background:${COLORS.CENTRAL}"></span>Entité racine</span>
+      `;
+    }
+
+    function renderDetailPanel(company) {
+      const detailPanel = document.getElementById("detailPanel");
+      const selected = state.selected;
+
+      if (!selected) {
+        detailPanel.innerHTML = `
+          <div style="font-size:12.5px;color:#A9B1BC;line-height:1.6">
+            Sélectionnez un nœud ou une relation dans le graphe pour afficher ses informations.
+          </div>
+        `;
+        return;
+      }
+
+      if (selected.central) {
+        detailPanel.innerHTML = `
+          ${addInfoRow("Entité", escapeHTML(company.nom))}
+          ${addInfoRow("SIREN", escapeHTML(company.siren), { mono: true })}
+          ${addInfoRow("Rôle", "Entité racine de la cartographie")}
+        `;
+        return;
+      }
+
+      const typeColor = COLORS[selected.typeDePersonne] || COLORS.AUTRE;
+      const statusColor = selected.actif ? COLORS.ASSOCIATION : "#B0533A";
+
+      detailPanel.innerHTML = `
+        <div class="type-pill" style="--pill-color:${typeColor}">
+          <span class="type-pill-dot"></span>
+          ${escapeHTML(TYPE_LABELS[selected.typeDePersonne] || "Autre")}
+        </div>
+        ${addInfoRow("Nom", escapeHTML(selected.nom))}
+        ${selected.siren ? addInfoRow("SIREN", escapeHTML(selected.siren), { mono: true }) : ""}
+        ${addInfoRow("Rôle", escapeHTML(selected.roleEntreprise))}
+        ${addInfoRow("Sens de la relation", selected.side === "in" ? `Représente ${escapeHTML(company.nom)}` : `${escapeHTML(company.nom)} représente cette société`)}
+        ${addInfoRow("Statut du mandat", `<span style="color:${statusColor};font-weight:600">${selected.actif ? "Actif" : "Inactif"}</span>`)}
+        ${addInfoRow("Date du rôle", escapeHTML(selected.dateRole), { mono: true })}
+        ${selected.detail ? addInfoRow("Informations", escapeHTML(selected.detail)) : ""}
+      `;
+    }
+
+    function spread(n, i, cy, height) {
+      if (n === 1) return cy;
+      const span = Math.min(height - 120, n * 88);
+      return cy - span / 2 + (span / (n - 1)) * i;
+    }
+
+    function edgePath(x1, y1, x2, y2) {
+      const mx = (x1 + x2) / 2;
+      return `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`;
+    }
+
+    function truncate(value, max) {
+      const text = String(value ?? "");
+      return text.length > max ? text.slice(0, max - 1) + "…" : text;
+    }
+
+    function renderEdgeLabel(svg, x, y, text, color) {
+      const label = truncate(text, 28);
+      const width = Math.min(label.length * 5.6 + 14, 170);
+      const group = createSVG("g", { "pointer-events": "none" });
+      group.appendChild(createSVG("rect", { x: x - width / 2, y: y - 9, width, height: 18, rx: 9, fill: "#FFFFFF", stroke: "#E2E6EC" }));
+      group.appendChild(createSVG("text", {
+        x, y: y + 3.5, "text-anchor": "middle", text: label,
+        style: { fontFamily: "var(--mono)", fontSize: "9px", fontWeight: "500", fill: color }
+      }));
+      svg.appendChild(group);
+    }
+
+    function renderNode(svg, x, y, item, side) {
+      const color = COLORS[item.typeDePersonne] || COLORS.AUTRE;
+      const isSelected = state.selected && state.selected.id === item.id && state.selected.side === side;
+      const group = createSVG("g", {
+        opacity: item.actif ? 1 : 0.55,
+        style: { cursor: "pointer" }
+      });
+
+      group.addEventListener("click", () => {
+        state.selected = { ...item, side };
+        render();
+      });
+
+      group.appendChild(createSVG("circle", { cx: x, cy: y, r: isSelected ? 21 : 17, fill: "#FFFFFF", stroke: color, "stroke-width": isSelected ? 3 : 2 }));
+      group.appendChild(createSVG("circle", { cx: x, cy: y, r: isSelected ? 12 : 9, fill: color }));
+      group.appendChild(createSVG("text", {
+        x, y: y + (isSelected ? 38 : 34), "text-anchor": "middle", text: truncate(item.nom, 24),
+        style: { fontFamily: "var(--body)", fontSize: "11.5px", fontWeight: "600", fill: "#1C2533" }
+      }));
+
+      if (item.siren) {
+        group.appendChild(createSVG("text", {
+          x, y: y + (isSelected ? 52 : 48), "text-anchor": "middle", text: item.siren,
+          style: { fontFamily: "var(--mono)", fontSize: "9.5px", fill: "#8B93A0" }
+        }));
+      }
+
+      if (!item.actif) {
+        group.appendChild(createSVG("text", {
+          x, y: y - (isSelected ? 28 : 24), "text-anchor": "middle", text: "INACTIF",
+          style: { fontFamily: "var(--body)", fontSize: "9px", fontWeight: "600", fill: "#B0533A", letterSpacing: ".06em" }
+        }));
+      }
+
+      svg.appendChild(group);
+    }
+
+    function renderGraph(company) {
+      const incoming = filteredIncoming();
+      const outgoing = filteredOutgoing();
+      const graph = document.getElementById("graph");
+      graph.innerHTML = "";
+
+      const W = 760;
+      const rows = Math.max(incoming.length, outgoing.length, 1);
+      const H = Math.max(440, rows * 92 + 80);
+      const cx = W / 2;
+      const cy = H / 2;
+      const leftX = 128;
+      const rightX = W - 128;
+
+      const svg = createSVG("svg", { viewBox: `0 0 ${W} ${H}` });
+
+      const defs = createSVG("defs");
+      const marker = createSVG("marker", { id: "arr", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" });
+      marker.appendChild(createSVG("path", { d: "M 0 1 L 9 5 L 0 9", fill: "none", stroke: "#9AA3B0", "stroke-width": 1.6, "stroke-linecap": "round" }));
+      defs.appendChild(marker);
+      svg.appendChild(defs);
+
+      svg.appendChild(createSVG("text", {
+        x: leftX, y: 28, "text-anchor": "middle", text: "REPRÉSENTANTS — ENTRANTS",
+        style: { fontFamily: "var(--body)", fontSize: "10px", fontWeight: "600", letterSpacing: ".12em", fill: "#8B93A0" }
+      }));
+
+      svg.appendChild(createSVG("text", {
+        x: rightX, y: 28, "text-anchor": "middle", text: "SOCIÉTÉS REPRÉSENTÉES — SORTANTS",
+        style: { fontFamily: "var(--body)", fontSize: "10px", fontWeight: "600", letterSpacing: ".12em", fill: "#8B93A0" }
+      }));
+
+      incoming.forEach((r, i) => {
+        const y = spread(incoming.length, i, cy, H);
+        const selected = state.selected && state.selected.id === r.id && state.selected.side === "in";
+        const group = createSVG("g", { opacity: r.actif ? 1 : 0.5, style: { cursor: "pointer" } });
+        group.addEventListener("click", () => { state.selected = { ...r, side: "in" }; render(); });
+        group.appendChild(createSVG("path", {
+          d: edgePath(leftX + 24, y, cx - 56, cy),
+          fill: "none",
+          stroke: selected ? COLORS[r.typeDePersonne] : "#C6CDD7",
+          "stroke-width": selected ? 2.2 : 1.4,
+          "marker-end": "url(#arr)"
+        }));
+        svg.appendChild(group);
+        renderEdgeLabel(svg, (leftX + cx) / 2, (y + cy) / 2 - 12, r.roleEntreprise, COLORS[r.typeDePersonne] || COLORS.AUTRE);
+      });
+
+      outgoing.forEach((r, i) => {
+        const y = spread(outgoing.length, i, cy, H);
+        const selected = state.selected && state.selected.id === r.id && state.selected.side === "out";
+        const group = createSVG("g", { opacity: r.actif ? 1 : 0.5, style: { cursor: "pointer" } });
+        group.addEventListener("click", () => { state.selected = { ...r, side: "out" }; render(); });
+        group.appendChild(createSVG("path", {
+          d: edgePath(cx + 56, cy, rightX - 24, y),
+          fill: "none",
+          stroke: selected ? COLORS[r.typeDePersonne] : "#C6CDD7",
+          "stroke-width": selected ? 2.2 : 1.4,
+          "marker-end": "url(#arr)"
+        }));
+        svg.appendChild(group);
+        renderEdgeLabel(svg, (rightX + cx) / 2, (y + cy) / 2 - 12, r.roleEntreprise, COLORS[r.typeDePersonne] || COLORS.AUTRE);
+      });
+
+      const centralGroup = createSVG("g", { style: { cursor: "pointer" } });
+      centralGroup.addEventListener("click", () => { state.selected = { central: true }; render(); });
+      centralGroup.appendChild(createSVG("circle", { cx, cy, r: 50, fill: "#FFFFFF", stroke: COLORS.CENTRAL, "stroke-width": 2 }));
+      centralGroup.appendChild(createSVG("circle", { cx, cy, r: 43, fill: "none", stroke: COLORS.CENTRAL, "stroke-width": 1, "stroke-dasharray": "2 3" }));
+      centralGroup.appendChild(createSVG("circle", { cx, cy, r: 36, fill: COLORS.CENTRAL }));
+      centralGroup.appendChild(createSVG("text", {
+        x: cx, y: cy - 1, "text-anchor": "middle", text: company.nom,
+        style: { fontFamily: "var(--display)", fontSize: company.nom.length > 8 ? "11px" : "14px", fontWeight: "800", fill: "#FFFFFF", letterSpacing: ".04em" }
+      }));
+      centralGroup.appendChild(createSVG("text", {
+        x: cx, y: cy + 14, "text-anchor": "middle", text: company.siren,
+        style: { fontFamily: "var(--mono)", fontSize: "8.5px", fill: "#B9C4D6" }
+      }));
+      centralGroup.appendChild(createSVG("text", {
+        x: cx, y: cy + 74, "text-anchor": "middle", text: "ENTITÉ RACINE",
+        style: { fontFamily: "var(--body)", fontSize: "10px", fontWeight: "600", letterSpacing: ".1em", fill: COLORS.CENTRAL }
+      }));
+      svg.appendChild(centralGroup);
+
+      incoming.forEach((r, i) => renderNode(svg, leftX, spread(incoming.length, i, cy, H), r, "in"));
+      outgoing.forEach((r, i) => renderNode(svg, rightX, spread(outgoing.length, i, cy, H), r, "out"));
+
+      if (incoming.length === 0) {
+        svg.appendChild(createSVG("text", {
+          x: leftX, y: cy, "text-anchor": "middle", text: "Aucun représentant affiché",
+          style: { fontFamily: "var(--body)", fontSize: "11px", fill: "#A9B1BC" }
+        }));
+      }
+
+      if (outgoing.length === 0) {
+        svg.appendChild(createSVG("text", {
+          x: rightX, y: cy, "text-anchor": "middle", text: "Aucune relation sortante affichée",
+          style: { fontFamily: "var(--body)", fontSize: "11px", fill: "#A9B1BC" }
+        }));
+      }
+
+      graph.appendChild(svg);
+    }
+
+    function renderEstablishments(company) {
+      const section = document.getElementById("establishmentsSection");
+      if (!state.filters.etablissements) {
+        section.style.display = "none";
+        section.innerHTML = "";
+        return;
+      }
+
+      section.style.display = "block";
+      const rows = company.etablissements.map(e => `
+        <tr>
+          <td class="mono-text blue-text">${escapeHTML(e.siret)}</td>
+          <td style="font-weight:500">${escapeHTML(e.enseigne)}</td>
+          <td>${escapeHTML(e.commune)}</td>
+          <td class="mono-text">${escapeHTML(e.cp)}</td>
+          <td>${escapeHTML(e.role)}</td>
+          <td>${e.principal ? '<span class="badge-siege">SIÈGE</span>' : ''}</td>
+          <td>
+            <span class="inline-status">
+              <span class="tiny-dot" style="background:${e.statut === "Actif" ? COLORS.ASSOCIATION : "#B0533A"}"></span>
+              ${escapeHTML(e.statut)}
+            </span>
+          </td>
+        </tr>
+      `).join("");
+
+      section.innerHTML = `
+        <div class="panel-head establishment-head">
+          <span class="legend-dot" style="background:${COLORS.ETABLISSEMENT}"></span>
+          Établissements liés au SIREN ${escapeHTML(company.siren)}
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>SIRET</th>
+                <th>Enseigne</th>
+                <th>Commune</th>
+                <th>Code postal</th>
+                <th>Rôle pour l'entreprise</th>
+                <th>Principal</th>
+                <th>Statut</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function render() {
+      const company = currentCompany();
+      updateChips();
+      renderCompanyPanel(company);
+      renderGraph(company);
+      renderLegend();
+      renderDetailPanel(company);
+      renderEstablishments(company);
+    }
+
+    function search() {
+      const input = document.getElementById("searchInput");
+      const alert = document.getElementById("alert");
+      const siren = input.value.replace(/\s/g, "");
+      if (DB[siren]) {
+        state.siren = siren;
+        state.selected = null;
+        alert.style.display = "none";
+        alert.textContent = "";
+        render();
+      } else {
+        alert.textContent = `Aucune entreprise trouvée pour le SIREN ${siren}. SIREN de démonstration : 562082909 (SAFRAN), 552032534 (DANONE).`;
+        alert.style.display = "block";
+      }
+    }
+
+    document.getElementById("searchButton").addEventListener("click", search);
+    document.getElementById("searchInput").addEventListener("keydown", event => {
+      if (event.key === "Enter") search();
+    });
+
+    document.querySelectorAll(".chip[data-filter]").forEach(chip => {
+      chip.addEventListener("click", () => {
+        const key = chip.dataset.filter;
+        state.filters[key] = !state.filters[key];
+        render();
+      });
+    });
+
+    render();
+  </script>
+</body>
+</html>
